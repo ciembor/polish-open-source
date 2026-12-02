@@ -142,6 +142,7 @@ jobs:
   deploy:
     name: Deploy
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs:
       - quality
       - dependency-security

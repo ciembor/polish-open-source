@@ -18,6 +18,9 @@ RSpec.describe File do
       'bundle exec ruby bin/publish_snapshot --refresh-public-database',
       'SESSION_SECRET in ${env_file} must be at least 64 characters before deploy.',
       'INTERNAL_BASIC_AUTH_PASSWORD in ${env_file} must be at least 32 characters before deploy.',
+      'ConnectTimeout=15',
+      'ServerAliveInterval=15',
+      'rsync -az --delete',
       'curl -fsSL -o /dev/null "http://127.0.0.1:9293/healthz"',
       'curl -fsSL -o /dev/null "${PUBLIC_BASE_URL}/people"',
       'No previous image available for rollback'
@@ -46,6 +49,7 @@ RSpec.describe File do
       'type: choice',
       '- deploy',
       '- rollback',
+      'timeout-minutes: 20',
       'DEPLOY_ACTION:',
       'run: scripts/deploy.sh "$DEPLOY_ACTION"'
     )

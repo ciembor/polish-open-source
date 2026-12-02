@@ -14,6 +14,12 @@ IMAGE_REPOSITORY="${IMAGE_NAME%:*}"
 PREVIOUS_IMAGE_NAME="${PREVIOUS_IMAGE_NAME:-${IMAGE_REPOSITORY}:previous}"
 ROLLBACK_CANDIDATE_IMAGE_NAME="${ROLLBACK_CANDIDATE_IMAGE_NAME:-${IMAGE_REPOSITORY}:rollback-candidate}"
 RELEASE_IMAGE_NAME="${RELEASE_IMAGE_NAME:-${IMAGE_REPOSITORY}:${RELEASE_NAME}}"
+SSH_OPTIONS=(
+  -o BatchMode=yes
+  -o ConnectTimeout=15
+  -o ServerAliveInterval=15
+  -o ServerAliveCountMax=2
+)
 
 usage() {
   echo "usage: scripts/deploy.sh [deploy|rollback]" >&2
@@ -30,6 +36,7 @@ esac
 
 sync_checkout() {
   rsync -az --delete \
+    -e "ssh ${SSH_OPTIONS[*]}" \
     --exclude '.env.local' \
     --exclude '.git/' \
     --exclude 'AGENTS.md' \
@@ -45,7 +52,7 @@ if [ "$DEPLOY_ACTION" = "deploy" ]; then
   sync_checkout
 fi
 
-ssh "${REMOTE_HOST}" \
+ssh "${SSH_OPTIONS[@]}" "${REMOTE_HOST}" \
   "REMOTE_DIR='${REMOTE_DIR}' \
   SERVICE_NAME='${SERVICE_NAME}' \
   IMAGE_NAME='${IMAGE_NAME}' \
