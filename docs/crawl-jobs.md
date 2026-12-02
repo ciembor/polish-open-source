@@ -157,6 +157,9 @@ Monthly ranking resume behavior:
 
 - Already processed candidates and already written monthly stats are skipped.
 - Retryable candidate failures can be picked up on the next attempt.
+- After one retry pass, isolated failed candidates remain visible in job progress,
+  but do not prevent the monthly snapshot and dependent jobs from completing.
+  Pending candidates and incomplete repository snapshots still keep the run open.
 - `--refresh` intentionally reprocesses the selected period, platform, or scope.
 - `--refresh-organization-stars` repairs organization repository monthly star
   deltas from the previous stored monthly repository stats and recomputes

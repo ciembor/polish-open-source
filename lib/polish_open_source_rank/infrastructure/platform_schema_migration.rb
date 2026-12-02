@@ -11,6 +11,7 @@ module PolishOpenSourceRank
       def bootstrap!
         needed? ? run : create_current_schema
         ensure_current_columns
+        remove_repository_name_uniqueness
       end
 
       def needed?
@@ -170,6 +171,34 @@ module PolishOpenSourceRank
         create_public_snapshot_publications
         create_published_badges
         seed_current_publication
+      end
+
+      # Repository IDs are stable, but a transferred or recreated repository can
+      # reuse a full name while old monthly rows still refer to the previous ID.
+      def remove_repository_name_uniqueness
+        tables = %w[repositories organization_repositories].select do |table|
+          database.fetch_value('SELECT sql FROM sqlite_master WHERE type = ? AND name = ?', ['table', table])
+                  .match?(/UNIQUE\s*\(\s*platform\s*,\s*full_name\s*\)/i)
+        end
+        return if tables.empty?
+
+        with_foreign_keys_disabled do
+          database.transaction do
+            tables.each { |table| rebuild_repository_without_name_uniqueness(table) }
+          end
+        end
+      end
+
+      def rebuild_repository_without_name_uniqueness(table)
+        definition = schema_sql.match(/CREATE TABLE IF NOT EXISTS #{table} \(.*?\n\);/m)&.to_s
+        raise "Missing schema for #{table}" unless definition
+
+        columns = table_columns(table).join(', ')
+        temporary_table = "#{table}_without_name_uniqueness"
+        execute_batch(definition.sub("#{table} (", "#{temporary_table} ("))
+        database.execute("INSERT INTO #{temporary_table} (#{columns}) SELECT #{columns} FROM #{table}")
+        database.execute("DROP TABLE #{table}")
+        database.execute("ALTER TABLE #{temporary_table} RENAME TO #{table}")
       end
 
       def rebuild_user_monthly_stats_without_public_activity_count

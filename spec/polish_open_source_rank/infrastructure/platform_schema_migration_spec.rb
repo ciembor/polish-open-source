@@ -98,6 +98,35 @@ RSpec.describe PolishOpenSourceRank::Infrastructure::PlatformSchemaMigration do
     expect(database.fetch_value("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'users'")).to eq(1)
   end
 
+  it 'preserves historical repository IDs when a full name is reused' do
+    database = open_database
+    schema = PolishOpenSourceRank::Infrastructure::SQLiteSchema.sql
+    owner_key = '  FOREIGN KEY(platform, owner_github_id) REFERENCES users(platform, github_id)'
+    legacy_schema = schema.sub(owner_key) do |key|
+      "  UNIQUE(platform, full_name),\n#{key}"
+    end
+    database.execute_batch(legacy_schema)
+    database.execute(<<~SQL)
+      INSERT INTO users(platform, github_id, login, html_url, updated_at)
+      VALUES('github', 1, 'alice', 'url', 'now')
+    SQL
+    database.execute(<<~SQL)
+      INSERT INTO repositories(platform, github_id, owner_github_id, owner_login, name, full_name, html_url,
+                               fork, archived, updated_at)
+      VALUES('github', 10, 1, 'alice', 'app', 'alice/app', 'url', 0, 0, 'now')
+    SQL
+
+    described_class.new(database, schema).bootstrap!
+
+    database.execute(<<~SQL)
+      INSERT INTO repositories(platform, github_id, owner_github_id, owner_login, name, full_name, html_url,
+                               fork, archived, updated_at)
+      VALUES('github', 11, 1, 'alice', 'app', 'alice/app', 'url', 0, 0, 'now')
+    SQL
+    expect(database.fetch_value("SELECT COUNT(*) FROM repositories WHERE full_name = 'alice/app'")).to eq(2)
+    expect(database.fetch_all('PRAGMA foreign_key_check')).to be_empty
+  end
+
   it 'seeds the current public publication from the latest completed public period' do
     database = open_database
     database.execute_batch(PolishOpenSourceRank::Infrastructure::SQLiteSchema.sql)

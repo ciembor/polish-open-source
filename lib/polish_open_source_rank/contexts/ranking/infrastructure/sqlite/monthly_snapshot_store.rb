@@ -29,6 +29,10 @@ module PolishOpenSourceRank
               run_repository.retryable_candidates?(period, platforms: platforms, candidate_types: candidate_types)
             end
 
+            def blocking_candidates?(period)
+              run_repository.blocking_candidates?(period)
+            end
+
             def record_candidate(period, login:, source_query:, platform: 'github', source_id: nil, github_id: nil)
               candidate_queue.record(
                 period,

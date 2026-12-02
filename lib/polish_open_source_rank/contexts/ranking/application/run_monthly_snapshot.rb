@@ -44,9 +44,9 @@ module PolishOpenSourceRank
             if source_retryable_candidates?(request)
               store.create_run(request.period, refresh_platforms: [])
               source_runner.call(request.retry_only, refresh_platforms: [])
-              return store.fail_run(run_id, 'Retryable candidates remain') if source_retryable_candidates?(request)
+              return if store.blocking_candidates?(request.period)
             end
-            return if store.retryable_candidates?(request.period)
+            return if store.blocking_candidates?(request.period)
 
             store.prune_rankings(request.period)
             store.finish_run(run_id)

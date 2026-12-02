@@ -425,6 +425,10 @@ class SinglePendingCandidateStore
     false
   end
 
+  def blocking_candidates?(*)
+    false
+  end
+
   def record_candidate(*); end
 
   def pending_candidates(_period, platform:, limit:)
@@ -1138,7 +1142,7 @@ RSpec.describe PolishOpenSourceRank::Contexts::Ranking::Application::RunMonthlyS
     expect(fetch_repository('optional/tool')).to include(description: nil, homepage: nil, language: nil)
   end
 
-  it 'records candidate and run failures for retryable candidate crashes' do
+  it 'finishes a run with isolated candidate failures after retrying them' do
     github.candidates = { 'Poland' => [{ source_id: 500, login: 'broken' }] }
     github.fail_errors = { 'broken' => DistinctToStringError.new('boom') }
     logger = StringIO.new
@@ -1151,13 +1155,13 @@ RSpec.describe PolishOpenSourceRank::Contexts::Ranking::Application::RunMonthlyS
     expect(store.pending_candidates(period)).to be_empty
     expect(fetch_candidate('broken')).to include(status: 'failed', error: 'DistinctToStringError: boom')
     expect(fetch_row('SELECT status, error FROM sync_runs WHERE period_start = ?', ['2026-04-01'])).to include(
-      status: 'failed',
-      error: 'Retryable candidates remain'
+      status: 'finished',
+      error: nil
     )
     expect(logger.string).to include('[github] candidate "broken" failed: DistinctToStringError: boom')
   end
 
-  it 'retries failed candidates once before failing the run' do
+  it 'retries failed candidates once before finishing the run' do
     github.candidates = { 'Poland' => [{ source_id: 500, login: 'broken' }] }
     github.profiles = { 'broken' => profile(500, 'broken', 'Krakow, Poland') }
     github.repositories = { 'broken' => [repository(600, 'broken/tool', 5)] }
@@ -1195,8 +1199,8 @@ RSpec.describe PolishOpenSourceRank::Contexts::Ranking::Application::RunMonthlyS
     expect(fetch_candidate('broken')).to include(status: 'failed')
     expect(fetch_candidate('alice')).to include(status: 'processed')
     expect(fetch_row('SELECT status, error FROM sync_runs WHERE period_start = ?', ['2026-04-01'])).to include(
-      status: 'failed',
-      error: 'Retryable candidates remain'
+      status: 'finished',
+      error: nil
     )
   end
 

@@ -84,22 +84,22 @@ module PolishOpenSourceRank
               status = 'processed'
               AND NOT (#{COMPLETED_ORGANIZATION_CANDIDATE_CONDITION})
             SQL
-            RETRYABLE_CANDIDATES_SQL = <<~SQL.freeze
+            BLOCKING_USER_CANDIDATES_SQL = <<~SQL.freeze
               SELECT 1
               FROM candidate_users
               WHERE period_start = ?
                 AND (
-                  status IN ('pending', 'failed')
+                  status = 'pending'
                   OR #{INCOMPLETE_PROCESSED_CANDIDATE_CONDITION}
                 )
               LIMIT 1
             SQL
-            RETRYABLE_ORGANIZATION_CANDIDATES_SQL = <<~SQL.freeze
+            BLOCKING_ORGANIZATION_CANDIDATES_SQL = <<~SQL.freeze
               SELECT 1
               FROM candidate_organizations
               WHERE period_start = ?
                 AND (
-                  status IN ('pending', 'failed')
+                  status = 'pending'
                   OR #{INCOMPLETE_PROCESSED_ORGANIZATION_CANDIDATE_CONDITION}
                 )
               LIMIT 1
@@ -143,6 +143,12 @@ module PolishOpenSourceRank
                 platforms: platforms,
                 candidate_types: candidate_types
               ).any?
+            end
+
+            def blocking_candidates?(period)
+              period_start = period.start_date.to_s
+              value(BLOCKING_USER_CANDIDATES_SQL, [period_start]) ||
+                value(BLOCKING_ORGANIZATION_CANDIDATES_SQL, [period_start])
             end
 
             private

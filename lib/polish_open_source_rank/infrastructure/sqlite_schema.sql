@@ -147,7 +147,6 @@ CREATE TABLE IF NOT EXISTS repositories (
   archived INTEGER NOT NULL,
   updated_at TEXT NOT NULL,
   PRIMARY KEY(platform, github_id),
-  UNIQUE(platform, full_name),
   FOREIGN KEY(platform, owner_github_id) REFERENCES users(platform, github_id)
 );
 
@@ -168,7 +167,6 @@ CREATE TABLE IF NOT EXISTS organization_repositories (
   archived INTEGER NOT NULL,
   updated_at TEXT NOT NULL,
   PRIMARY KEY(platform, github_id),
-  UNIQUE(platform, full_name),
   FOREIGN KEY(platform, organization_github_id) REFERENCES organizations(platform, github_id)
 );
 
