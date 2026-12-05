@@ -213,7 +213,7 @@ RSpec.describe PolishOpenSourceRank::Contexts::Ranking::Infrastructure::SQLite::
     status = attributes.fetch(:status)
     error = attributes[:error]
     updated_at = attributes.fetch(:updated_at)
-    github_id = ((login.hash.abs % 1000) + 1)
+    github_id = { 'alice' => 1, 'bob' => 2, 'polish-org' => 3 }.fetch(login)
 
     database.execute(
       <<~SQL,
@@ -235,7 +235,7 @@ RSpec.describe PolishOpenSourceRank::Contexts::Ranking::Infrastructure::SQLite::
     }
     attributes = defaults.merge(attributes)
     login = attributes.fetch(:login)
-    github_id = ((login.hash.abs % 1000) + 1)
+    github_id = { 'alice' => 1, 'bob' => 2, 'polish-org' => 3 }.fetch(login)
 
     database.execute(
       <<~SQL,
@@ -253,7 +253,7 @@ RSpec.describe PolishOpenSourceRank::Contexts::Ranking::Infrastructure::SQLite::
   end
 
   def seed_complete_processed_candidate(login, platform:)
-    github_id = ((login.hash.abs % 1000) + 1)
+    github_id = { 'alice' => 1, 'bob' => 2, 'polish-org' => 3 }.fetch(login)
 
     database.execute(
       'INSERT INTO users(platform, github_id, login, html_url, updated_at) VALUES (?, ?, ?, ?, ?)',
@@ -351,7 +351,7 @@ RSpec.describe PolishOpenSourceRank::Contexts::Ranking::Infrastructure::SQLite::
   end
 
   def seed_complete_processed_organization_candidate(login, platform:)
-    github_id = ((login.hash.abs % 1000) + 1)
+    github_id = { 'alice' => 1, 'bob' => 2, 'polish-org' => 3 }.fetch(login)
 
     database.execute(
       'INSERT INTO organizations(platform, github_id, login, html_url, updated_at) VALUES (?, ?, ?, ?, ?)',
