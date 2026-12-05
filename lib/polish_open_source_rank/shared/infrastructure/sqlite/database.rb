@@ -97,6 +97,9 @@ module PolishOpenSourceRank
           def sequel_connection
             @sequel_connection ||= Sequel.connect(
               "sqlite://#{@path}",
+              # The owner controls the lifetime; Sequel's global registry would
+              # otherwise retain every request's database after disconnect.
+              keep_reference: false,
               max_connections: sqlite_max_connections,
               after_connect: method(:configure_connection)
             )

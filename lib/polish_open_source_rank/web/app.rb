@@ -28,6 +28,14 @@ module PolishOpenSourceRank
 
       Boot.configure(self)
 
+      # Sinatra duplicates this instance per request; its SQLite resources must
+      # be released even when dispatch halts early or raises an exception.
+      def call!(env)
+        super
+      ensure
+        @composition&.close
+      end
+
       before do
         redirect_param_locale! if request.get?
         rewrite_locale_path!

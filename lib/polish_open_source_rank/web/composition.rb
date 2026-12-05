@@ -17,6 +17,10 @@ module PolishOpenSourceRank
         }
       end
 
+      def close
+        contexts[:persistence]&.close
+      end
+
       def publication
         contexts[:publication] ||= Publication.new(read_models: publication_read_models)
       end

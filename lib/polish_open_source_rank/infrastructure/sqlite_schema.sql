@@ -531,3 +531,15 @@ INSERT OR IGNORE INTO organization_repository_star_observations(
 )
 SELECT period_start, platform, repository_github_id, stargazers_count, updated_at
 FROM organization_repository_monthly_stats;
+
+-- Public ETags need only the newest timestamp, without reading every row in an edition.
+CREATE INDEX IF NOT EXISTS idx_user_stats_period_updated
+  ON user_monthly_stats(period_start, updated_at);
+CREATE INDEX IF NOT EXISTS idx_repo_stats_period_updated
+  ON repository_monthly_stats(period_start, updated_at);
+CREATE INDEX IF NOT EXISTS idx_org_stats_period_updated
+  ON organization_monthly_stats(period_start, updated_at);
+CREATE INDEX IF NOT EXISTS idx_org_repo_stats_period_updated
+  ON organization_repository_monthly_stats(period_start, updated_at);
+CREATE INDEX IF NOT EXISTS idx_published_badges_period_updated
+  ON published_badges(period_start, updated_at);

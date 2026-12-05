@@ -57,6 +57,27 @@ RSpec.describe PolishOpenSourceRank::Contexts::Publication::Infrastructure::SQLi
     expect(read_model.recorded_period?('2026-06-01')).to be(false)
   end
 
+  it 'reads cache timestamps using covering indexes instead of edition rows' do
+    database = PolishOpenSourceRank::Shared::Infrastructure::SQLite::Database.open(
+      File.join(Dir.mktmpdir, 'rank.sqlite3')
+    )
+    database.execute_batch(PolishOpenSourceRank::Infrastructure::SQLiteSchema.sql)
+    tables = %w[
+      user_monthly_stats repository_monthly_stats organization_monthly_stats
+      organization_repository_monthly_stats published_badges
+    ]
+
+    tables.each do |table|
+      plan = database.fetch_all(
+        "EXPLAIN QUERY PLAN SELECT MAX(updated_at) FROM #{table} WHERE period_start = ?",
+        ['2026-04-01']
+      )
+      expect(plan.map { |row| row.fetch(:detail) }.join).to include('USING COVERING INDEX')
+    end
+  ensure
+    database&.close
+  end
+
   def seed_run(database, period_start: '2026-04-01', period_end: '2026-05-01', status: 'finished',
                finished_at: '2026-05-01T00:30:00Z')
     database.execute(

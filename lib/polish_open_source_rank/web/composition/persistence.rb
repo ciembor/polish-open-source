@@ -9,6 +9,10 @@ module PolishOpenSourceRank
           @configuration = configuration
         end
 
+        def close
+          [@database, @public_database, @public_writable_database].compact.each(&:close)
+        end
+
         def database
           @database ||= begin
             db = Shared::Infrastructure::SQLite::Database.open(configuration.database_path)
